@@ -1,0 +1,63 @@
+# configs/crystal_config_lmdb.yaml
+
+# 数据配置（LMDB格式）
+data:
+  train_path: "/path/to/oc20/s2ef/train/"      # LMDB文件夹路径
+  val_path: "/path/to/oc20/s2ef/val/"          # LMDB文件夹路径
+  test_path: "/path/to/oc20/s2ef/test/"        # LMDB文件夹路径（可选）
+  
+  cutoff_radius: 5.0
+  max_neighbors: 20
+  crystal_type: "bcc"                          # 或从cell自动推断
+  use_pbc: true                                # 使用周期性边界条件
+
+# 模型配置
+model:
+  num_layers: 4
+  sphere_channels: 128
+  attn_hidden_channels: 64
+  ffn_hidden_channels: 128
+  num_heads: 8
+  attn_alpha_channels: 32
+  attn_value_channels: 16
+  lmax_list: [4, 4, 4, 4]
+  mmax_list: [2, 2, 2, 2]
+  
+  # 晶体优化选项
+  crystal_type: "bcc"
+  use_structure_encoding: true
+  use_shell_aware: true
+  force_enhanced: true
+  energy_decompose: true
+  symmetry_constrained: true
+
+# 训练配置
+training:
+  batch_size: 32
+  epochs: 100
+  lr: 0.0001
+  weight_decay: 0.00001
+  grad_clip: 1.0
+  energy_weight: 1.0
+  force_weight: 10.0
+  symmetry_weight: 0.1
+  
+  # 优化器
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_epochs: 5
+  
+  # 设备
+  device: "cuda"
+  num_workers: 4
+  
+  # 日志
+  log_interval: 10
+  save_interval: 10
+  wandb_project: "crystal-equiformer"
+  wandb_entity: null
+
+# 其他
+seed: 42
+output_dir: "outputs"
+resume_from: null

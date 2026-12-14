@@ -1,0 +1,211 @@
+# ============================================================
+# 晶体优化版 EquiformerV2 配置文件
+# 适配 Au-Mo-U 体系 - 与原版训练逻辑一致
+# ============================================================
+
+# 项目信息
+project: "Au-Mo-U_BCC_Crystal"
+description: "Training Crystal-Enhanced EquiformerV2 on Au-Mo-U dataset (52k samples)"
+seed: 0
+
+# ============================================================
+# 任务配置（与原版 task 对齐）
+# ============================================================
+task:
+  dataset: lmdb
+  description: "Training Crystal-Enhanced EquiformerV2 on Au-Mo-U VASP dataset"
+  type: train
+
+# ============================================================
+# 数据配置
+# ============================================================
+dataset:
+  train:
+    src: "D:/zfm/all_vasprun.xml/train_fr_energy_fixed"
+    normalize_labels: false
+  val:
+    src: "D:/zfm/all_vasprun.xml/val_fr_energy_fixed"
+    normalize_labels: false
+
+# 内部数据配置（用于适配器）
+data:
+  train_path: "D:/zfm/all_vasprun.xml/train_fr_energy_fixed"
+  val_path: "D:/zfm/all_vasprun.xml/val_fr_energy_fixed"
+  test_path: null
+  
+  # 图构建参数
+  cutoff_radius: 6.0
+  max_neighbors: 20
+  enforce_max_neighbors: true
+  
+  # 晶体结构参数
+  crystal_type: "bcc"
+  use_pbc: true
+  lattice_a: 6.94
+  normalize_labels: false
+
+# ============================================================
+# 模型配置（与原版 model_attributes 对齐）
+# ============================================================
+model:
+  name: equiformer_v2_crystal
+  model_attributes:
+    # 必需占位符
+    num_atoms: 16                 # Au-Mo-U 体系每结构 16 原子
+    bond_feat_dim: 0
+    num_targets: 1
+    
+    # 核心模型参数
+    use_pbc: true
+    regress_forces: true
+    otf_graph: false
+    max_neighbors: 20
+    max_radius: 6.0
+    max_num_elements: 100
+    
+    # 架构参数
+    num_layers: 8
+    sphere_channels: 128
+    attn_hidden_channels: 64
+    num_heads: 8
+    attn_alpha_channels: 32
+    attn_value_channels: 16
+    ffn_hidden_channels: 192
+    
+    # 球谐函数
+    lmax_list: [4]
+    mmax_list: [2]
+    
+    # 归一化和激活
+    norm_type: "layer_norm_sh"
+    use_gate_act: false
+    use_grid_mlp: true
+    use_s2_act_attn: false
+    
+    # 距离函数
+    distance_function: "bessel"    # 晶体版使用 bessel
+    num_distance_basis: 512
+    edge_channels: 128
+    
+    # 边嵌入
+    use_atom_edge_embedding: true
+    share_atom_edge_embedding: false
+    use_m_share_rad: false
+    
+    # SO(3) 网格
+    grid_resolution: 18
+    num_sphere_samples: 128
+    
+    # Dropout
+    alpha_drop: 0.1
+    drop_path_rate: 0.0
+    proj_drop: 0.0
+    
+    # 权重初始化
+    weight_init: "uniform"
+    enforce_max_neighbors_strictly: true
+    
+    # ========== 晶体优化版专属配置 ==========
+    crystal_type: "bcc"
+    use_structure_encoding: true
+    use_shell_aware: true
+    force_enhanced: true
+    use_attn_renorm: true
+    energy_decompose: true
+    symmetry_constrained: true
+    symmetry_loss_weight: 0.1
+    multi_scale_message_passing: true
+    neighbor_shells: [1, 2]
+    use_sep_s2_act: true
+
+# ============================================================
+# 优化器配置（与原版 optim 对齐）
+# ============================================================
+optim:
+  batch_size: 4
+  eval_batch_size: 2
+  num_workers: 0
+  lr_initial: 0.0002
+  clip_grad_norm: 100
+  ema_decay: 0.999
+  energy_coefficient: 4
+  force_coefficient: 100
+  load_balancing: atoms
+  loss_energy: mae
+  loss_force: l2mae
+  max_epochs: 5                   # 可增加至 30-50
+  optimizer: AdamW
+  optimizer_params:
+    weight_decay: 0.001
+  scheduler: ReduceLROnPlateau
+  scheduler_params:
+    mode: min
+    factor: 0.5
+    patience: 5
+    min_lr: 0.000001
+  eval_every: 2000                # 每 2000 步验证
+
+# ============================================================
+# 训练配置（内部使用）
+# ============================================================
+training:
+  # 批次配置
+  batch_size: 4
+  eval_batch_size: 2
+  num_workers: 0
+  
+  # 训练步数
+  epochs: 5                       # 总 epochs
+  eval_every: 2000                # 每 2000 步验证
+  save_every: 5000                # 每 5000 步保存检查点
+  
+  # 优化器
+  optimizer: "AdamW"
+  lr: 0.0002
+  weight_decay: 0.001
+  clip_grad_norm: 100
+  ema_decay: 0.999
+  
+  # 学习率调度器
+  scheduler: "ReduceLROnPlateau"
+  scheduler_params:
+    mode: "min"
+    factor: 0.5
+    patience: 5
+    min_lr: 0.000001
+  
+  # 损失权重
+  loss_energy: "mae"
+  loss_force: "l2mae"
+  energy_weight: 4.0
+  force_weight: 100.0
+  
+  # 设备
+  device: "cuda"
+  amp: true
+
+# ============================================================
+# 硬件和日志配置（与原版对齐）
+# ============================================================
+gpus: 1
+logger: tensorboard
+trainer: forces
+amp: true
+noddp: false
+
+# ============================================================
+# 命令配置
+# ============================================================
+cmd:
+  print_every: 50
+  seed: 0
+  checkpoint_dir: "./runs/crystal_fr_energy/checkpoints"
+  log_dir: "./runs/crystal_fr_energy/logs"
+
+# ============================================================
+# 输出配置
+# ============================================================
+output_dir: "./runs/crystal_fr_energy"
+checkpoint_dir: "./runs/crystal_fr_energy/checkpoints"
+log_dir: "./runs/crystal_fr_energy/logs"
+resume_from: null

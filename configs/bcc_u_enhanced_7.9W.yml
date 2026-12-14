@@ -1,0 +1,135 @@
+# ============================================================
+# 晶体优化版 EquiformerV2 配置文件（完整版）
+# 继承原版 EquiformerV2_OC20 + BCC 晶体优化
+# ============================================================
+
+task:
+  dataset: lmdb
+  description: "Training Crystal-Enhanced EquiformerV2 on BCC VASP dataset"
+  type: train
+
+# ============================================================
+# 数据配置
+# ============================================================
+dataset:
+  train:
+    src: "H:/zfm/zfm3/7.9w/train"
+    normalize_labels: false
+  val:
+    src: "H:/zfm/zfm3/7.9w/val"
+    normalize_labels: false
+
+# ============================================================
+# 模型配置 - 使用完整版晶体优化模型
+# ============================================================
+model:
+  name: crystal_equiformer_v2_final      # 与 @registry.register_model 一致
+  model_attributes:
+    # ========== 必需占位符 ==========
+    num_atoms: 16
+    bond_feat_dim: 0
+    num_targets: 1
+    
+    # ========== 核心模型参数 ==========
+    use_pbc: true
+    regress_forces: true
+    otf_graph: false
+    max_neighbors: 21
+    max_radius: 3.0
+    max_num_elements: 100
+    
+    # ========== 架构参数 ==========
+    num_layers: 8
+    sphere_channels: 128
+    attn_hidden_channels: 64
+    num_heads: 8
+    attn_alpha_channels: 32
+    attn_value_channels: 16
+    ffn_hidden_channels: 192
+    
+    # ========== 球谐函数 ==========
+    lmax_list: [4]
+    mmax_list: [2]
+    
+    # ========== 归一化和激活 ==========
+    norm_type: "layer_norm_sh"
+    use_gate_act: false
+    use_grid_mlp: true
+    use_s2_act_attn: false
+    use_sep_s2_act: true
+    
+    # ========== 距离函数 ==========
+    distance_function: "gaussian"
+    num_distance_basis: 512
+    edge_channels: 128
+    
+    # ========== 边嵌入 ==========
+    use_atom_edge_embedding: true
+    share_atom_edge_embedding: false
+    use_m_share_rad: false
+    
+    # ========== Dropout ==========
+    alpha_drop: 0.1
+    drop_path_rate: 0.1
+    proj_drop: 0.0
+    
+    # ========== 权重初始化 ==========
+    weight_init: "uniform"
+    enforce_max_neighbors_strictly: true
+    
+    # ============================================================
+    # 我们的 BCC 晶体优化配置
+    # ============================================================
+    crystal_type: "bcc"
+    use_structure_encoding: true        # BCC 方向编码
+    use_shell_aware: true               # 近邻壳层感知
+    actinide_enhanced: true             # 锕系元素增强
+    actinide_atomic_number: 92          # U 的原子序数
+    f_orbital_aware: true               # f 轨道感知
+    symmetry_constrained: true          # BCC 对称性约束
+    symmetry_loss_weight: 0.1
+
+# ============================================================
+# 优化器配置
+# ============================================================
+optim:
+  batch_size: 50
+  eval_batch_size: 30
+  num_workers: 0
+  lr_initial: 0.0002
+  clip_grad_norm: 100
+  ema_decay: 0.999
+  energy_coefficient: 2
+  force_coefficient: 100
+  direction_coefficient: 0.3             # 显式启用方向损失
+  load_balancing: atoms
+  loss_energy: mae
+  loss_force: l2mae
+  max_epochs: 30
+  optimizer: AdamW
+  optimizer_params:
+    weight_decay: 0.01
+  scheduler: ReduceLROnPlateau
+  scheduler_params:
+    mode: min
+    factor: 0.5
+    patience: 5
+    min_lr: 0.000001
+  eval_every: 600
+  amp: true
+
+# ============================================================
+# 硬件和日志配置
+# ============================================================
+gpus: 1
+logger: tensorboard
+trainer: forces
+amp: true
+noddp: false
+
+# ============================================================
+# 命令配置
+# ============================================================
+cmd:
+  print_every: 50
+  seed: 0

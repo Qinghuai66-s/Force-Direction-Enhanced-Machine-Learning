@@ -1,0 +1,11 @@
+训练集进行训练V2模型的训练提交命令
+(Surff) C:\Users\DELL\Desktop\zfm\zfm4\zfm2.0\ocpmodels>python main.py --mode train --config-yml configs/bcc_u_enhanced_4_new.yml --run-dir ./runs7 --checkpoint "C:/Users/DELL/Desktop/zfm/zfm4/zfm2.0/ocpmodels/runs6/checkpoints/2026-05-20-13-26-24/checkpoint.pt"
+
+
+
+下面是弛豫预测的运行脚本
+(surff_new) D:\zfm>python batch_relax_poscar_1.py --input "D:\zfm\structures_to_relax_test3" --output "D:\zfm\poscar_relaxed_test3.3" --fmax 0.03 --steps 300 --max-step 0.1 --memory 50 --damping 0.8 --alpha 80
+
+
+(surff) H:\zfm\all_UXY\1-old-fangfa>python 2.3_formation.py --input_db "H:\zfm\all_UXY\1-old-fangfa\all_shanjianban\output\structures_with_energy.db" 
+--target energy_eV --n_splits 5 --rcut 8.0 --nmax 6 --lmax 6 --output_dir beyesin+soap_formation_3

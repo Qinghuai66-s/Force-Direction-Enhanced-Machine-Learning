@@ -1,0 +1,24 @@
+soap_ridgecv_formation
+(surff) H:\zfm\all_UXY\1-old-fangfa>python 2.4.3.py 
+--input_db "H:\zfm\all_UXY\1-old-fangfa\all_shanjianban\output\structures_with_formation.db" 
+--target formation_energy_per_atom --n_splits 5 --rcut 8.0 --nmax 6 --lmax 6 --sigma 1.0 --output_dir soap_ridgecv_formation
+
+
+
+ acsf_ridgecv_formation
+(surff) H:\zfm\all_UXY\1-old-fangfa>python 2.4.2.py 
+--input_db "H:\zfm\all_UXY\1-old-fangfa\all_shanjianban\output\structures_with_formation.db" 
+--target formation_energy_per_atom --n_splits 5 --rcut 8.0 --sigma 0.5 --n_radial 6 --n_angular 6 --output_dir acsf_ridgecv_formation
+
+
+acsf_bayesian_formation
+(surff) H:\zfm\all_UXY\1-old-fangfa>python 2.4.1.py 
+--input_db "H:\zfm\all_UXY\1-old-fangfa\all_shanjianban\output\structures_with_formation.db" 
+--target formation_energy_per_atom --n_splits 5 --rcut 8.0 --sigma 0.5 --n_radial 6 --n_angular 6 --output_dir acsf_bayesian_formation_2.4.1
+
+
+
+beyesin+soap_formation
+(surff) H:\zfm\all_UXY\1-old-fangfa>python 2.4_formation.py 
+--input_db "H:\zfm\all_UXY\1-old-fangfa\all_shanjianban\output\structures_with_formation.db" 
+--target formation_energy_per_atom --n_splits 5 --rcut 8.0 --nmax 6 --lmax 6 --output_dir beyesin+soap_formation_5

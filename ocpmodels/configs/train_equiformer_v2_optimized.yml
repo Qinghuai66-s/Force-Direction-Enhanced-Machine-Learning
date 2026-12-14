@@ -1,0 +1,84 @@
+task:
+  dataset: lmdb
+  description: "Training EquiformerV2 on element_3 data"
+  type: train
+
+dataset:
+  train:
+    src: F:/SurFF/SurFF_DataFiles/ocp/data/train/train_element_3.lmdb
+    normalize_labels: false
+  val:
+    src: F:/SurFF/SurFF_DataFiles/ocp/data/train/train_element_3.lmdb
+    normalize_labels: false
+
+model:
+  name: equiformer_v2
+  model_attributes:
+    # Required placeholders
+    num_atoms: 100
+    bond_feat_dim: 0
+    num_targets: 1
+    # Core model parameters
+    use_pbc: true
+    regress_forces: true
+    otf_graph: true
+    max_neighbors: 20
+    max_radius: 6.0
+    max_num_elements: 90
+    num_layers: 8
+    sphere_channels: 128
+    attn_hidden_channels: 64
+    num_heads: 8
+    attn_alpha_channels: 32          # 保持您的32，节省显存
+    attn_value_channels: 16
+    ffn_hidden_channels: 256          # ⭐ 降低到256，平衡性能和显存
+    norm_type: "layer_norm_sh"
+    lmax_list: [4]
+    mmax_list: [2]
+    alpha_drop: 0.1
+    drop_path_rate: 0.0
+    proj_drop: 0.0
+    use_gate_act: false
+    use_grid_mlp: true
+    use_s2_act_attn: false
+    distance_function: "gaussian"
+    num_distance_basis: 512
+    edge_channels: 128
+    use_atom_edge_embedding: true
+    share_atom_edge_embedding: false
+    use_m_share_rad: false
+    grid_resolution: 18
+    num_sphere_samples: 128
+    weight_init: "uniform"
+    enforce_max_neighbors_strictly: true
+
+optim:
+  batch_size: 2                      # 保持2，适应6GB显存
+  clip_grad_norm: 100
+  ema_decay: 0.999
+  energy_coefficient: 4
+  eval_batch_size: 2
+  force_coefficient: 100
+  load_balancing: atoms
+  loss_energy: mae
+  loss_force: l2mae
+  lr_initial: 0.0002
+  max_epochs: 20
+  num_workers: 0                      # Windows下保持0
+  optimizer: AdamW
+  optimizer_params:
+    weight_decay: 0.001
+  scheduler: ReduceLROnPlateau
+  scheduler_params:
+    mode: min
+    factor: 0.5
+    patience: 5
+    min_lr: 1e-6
+gpus: 1
+logger: tensorboard
+trainer: forces
+amp: false
+noddp: false
+cmd:
+  print_every: 50
+  seed: 0

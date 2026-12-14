@@ -1,0 +1,177 @@
+# ============================================================
+# 晶体优化版 EquiformerV2 配置文件
+# 通用 BCC 结构，支持任意元素组合，含锕系元素（U）增强
+# ============================================================
+
+# 项目信息
+#project: "BCC_Crystal_U_Enhanced"
+#description: "Training Crystal-Enhanced EquiformerV2 on BCC structures with actinide (U) enhancement"
+#seed: 0
+
+# ============================================================
+# 任务配置
+# ============================================================
+task:
+  dataset: lmdb
+  description: "Training Crystal-Enhanced EquiformerV2 on BCC VASP dataset"
+  type: train
+
+# ============================================================
+# 数据配置
+# ============================================================
+dataset:
+  train:
+    src: "D:/zfm/all_vasprun.xml/train_fr_energy_preprocessed_2"
+    normalize_labels: false
+  val:
+    src: "D:/zfm/all_vasprun.xml/val_fr_energy_preprocessed_2"
+    normalize_labels: false
+  
+  # 图构建参数
+  cutoff_radius: 6.0
+  max_neighbors: 20
+  enforce_max_neighbors: true
+  
+  # BCC 晶体结构参数（通用）
+  crystal_type: "bcc"
+  use_pbc: true
+  lattice_a: null                 # 从数据自动提取，或设置默认值 6.94
+  normalize_labels: false
+
+# ============================================================
+# 模型配置 - 通用 BCC + U 增强
+# ============================================================
+model:
+  name: crystal_equiformer_v2      # 使用注册的模型名
+  model_attributes:
+    # ========== 必需占位符 ==========
+    num_atoms: null                # 从数据自动推断
+    bond_feat_dim: 0
+    num_targets: 1
+    
+    # ========== 核心模型参数 ==========
+    use_pbc: true
+    regress_forces: true
+    otf_graph: false
+    max_neighbors: 20
+    max_radius: 6.0
+    max_num_elements: 100
+    
+    # ========== 架构参数 ==========
+    num_layers: 8
+    sphere_channels: 128
+    attn_hidden_channels: 64
+    num_heads: 8
+    attn_alpha_channels: 32
+    attn_value_channels: 16
+    ffn_hidden_channels: 192
+    
+    # ========== 球谐函数 ==========
+    lmax_list: [4]
+    mmax_list: [2]
+    
+    # ========== 归一化和激活 ==========
+    norm_type: "layer_norm_sh"
+    use_gate_act: false
+    use_grid_mlp: true
+    use_s2_act_attn: false
+    use_sep_s2_act: true
+    
+    # ========== 距离函数 ==========
+    distance_function: "bessel"
+    num_distance_basis: 512
+    edge_channels: 128
+    
+    # ========== 边嵌入 ==========
+    use_atom_edge_embedding: true
+    share_atom_edge_embedding: false
+    use_m_share_rad: false
+    
+    # ========== SO(3) 网格 ==========
+    grid_resolution: 18
+    num_sphere_samples: 128
+    
+    # ========== Dropout ==========
+    alpha_drop: 0.1
+    drop_path_rate: 0.0
+    proj_drop: 0.0
+    
+    # ========== 权重初始化 ==========
+    weight_init: "uniform"
+    enforce_max_neighbors_strictly: true
+    
+    # ============================================================
+    # BCC 晶体优化配置（通用）
+    # ============================================================
+    crystal_type: "bcc"                     # 固定为 BCC
+    use_structure_encoding: true            # BCC 方向编码
+    use_shell_aware: true                   # 近邻壳层感知
+    force_enhanced: true                    # 力预测增强
+    use_attn_renorm: true                   # 注意力重归一化
+    energy_decompose: true                  # 原子能量分解
+    symmetry_constrained: true              # BCC 对称性约束
+    symmetry_loss_weight: 0.1               # 对称性损失权重
+    multi_scale_message_passing: true       # 多尺度消息传递
+    neighbor_shells: [1, 2]                 # 第1、第2近邻壳层
+    
+    # ============================================================
+    # 锕系元素（U）增强配置
+    # ============================================================
+    actinide_enhanced: true                 # 启用锕系元素增强
+    actinide_atomic_number: 92              # U 的原子序数
+    f_orbital_aware: true                   # f 轨道感知
+
+# ============================================================
+# 优化器配置
+# ============================================================
+optim:
+  batch_size: 4
+  eval_batch_size: 2
+  num_workers: 0
+  lr_initial: 0.0002
+  clip_grad_norm: 100
+  ema_decay: 0.999
+  energy_coefficient: 4
+  force_coefficient: 100
+  load_balancing: atoms
+  loss_energy: mae
+  loss_force: l2mae
+  max_epochs: 5                      # 增加到 50 epochs
+  optimizer: AdamW
+  optimizer_params:
+    weight_decay: 0.001
+  scheduler: ReduceLROnPlateau
+  scheduler_params:
+    mode: min
+    factor: 0.5
+    patience: 5
+    min_lr: 0.000001
+  eval_every: 2000
+  amp: true
+
+
+# ============================================================
+# 硬件和日志配置
+# ============================================================
+gpus: 1
+logger: tensorboard
+trainer: forces
+amp: true
+noddp: false
+
+# ============================================================
+# 命令配置
+# ============================================================
+cmd:
+  print_every: 50
+  seed: 0
+  checkpoint_dir: "./runs_2/bcc_u_enhanced/checkpoints"
+  log_dir: "./runs_2/bcc_u_enhanced/logs"
+
+# ============================================================
+# 输出配置
+# ============================================================
+output_dir: "./runs_2/bcc_u_enhanced"
+checkpoint_dir: "./runs_2/bcc_u_enhanced/checkpoints"
+log_dir: "./runs_2/bcc_u_enhanced/logs"
+resume_from: null
